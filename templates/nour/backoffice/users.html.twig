@@ -1,0 +1,118 @@
+{% extends 'admin/base_admin.html.twig' %}
+
+{% block title %}Utilisateurs - Backoffice{% endblock %}
+
+{% block backoffice_content %}
+<style>
+    .user-page { display: flex; flex-direction: column; gap: 12px; }
+    .user-page-header { display: flex; align-items: center; gap: 12px; }
+    .user-page-title { margin: 0; font-size: 18px; color: var(--text); }
+    .user-page-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .user-table-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .table-simple { width: 100%; border-collapse: collapse; color: var(--text); }
+    .table-simple th, .table-simple td {
+        padding: 11px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        text-align: left;
+    }
+    .table-simple th {
+        background: #1a1f2e;
+        color: var(--text);
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+    }
+    .table-simple tr:hover td { background: #111e32; }
+    .badge-status, .badge-role, .badge-active {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid var(--border);
+        background: #1a1f2e;
+        color: var(--text);
+    }
+    .badge-role.admin { background: #1f1530; color: var(--text); border-color: var(--border); }
+    .badge-role.recruiter { background: #162032; color: var(--text); border-color: var(--border); }
+    .badge-role.candidate { background: #1a1f2e; color: var(--accent); border-color: var(--border); }
+    .badge-status { background: #162032; color: var(--text); border-color: var(--border); }
+    .badge-active { background: #1a1f2e; color: var(--accent); border-color: var(--border); }
+    .actions-inline { display: flex; gap: 8px; align-items: center; }
+</style>
+
+<div class="user-page">
+    <div class="user-page-header">
+        <div>
+            <h2 class="user-page-title">Utilisateurs</h2>
+            <p class="user-page-subtitle">Comptes, rôles et statuts des membres</p>
+        </div>
+        <div style="margin-left:auto;">
+            <a href="{{ path('app_backoffice_users_new') }}" class="btn btn-primary">Ajouter</a>
+        </div>
+    </div>
+
+    {% set users = users ?? [
+        { firstname:'Admin', lastname:'HireHive', email:'hirehive29@gmail.com', phone:'+216 21 963 144', role:'ADMIN', verify:'-', active:true, created:'26-03-29 20:00', updated:'26-03-29 20:02' },
+        { firstname:'nour', lastname:'ben achour', email:'whaifaa60@gmail.com', phone:'+216 93 403 675', role:'RECRUITER', verify:'Vérifie', active:true, created:'26-03-29 17:54', updated:'26-03-29 17:54' },
+        { firstname:'delice', lastname:'akrmi', email:'sarah@gmail.com', phone:'93403675', role:'RECRUITER', verify:'Vérifie', active:true, created:'26-02-28 21:14', updated:'26-02-28 21:18' }
+    ] %}
+
+    <div class="user-table-card">
+        <table class="table-simple">
+            <thead>
+                <tr>
+                    <th>Prenom</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Téléphone</th>
+                    <th>Rôle</th>
+                    <th>Statut</th>
+                    <th>Actif</th>
+                    <th>Créé le</th>
+                    <th>Maj le</th>
+                    <th style="width: 120px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for user in users %}
+                {% set role_class = user.role|lower == 'admin' ? 'admin' : (user.role|lower == 'recruiter' ? 'recruiter' : 'candidate') %}
+                {% set active = user.isActive ?? user.active ?? true %}
+                <tr>
+                    <td>{{ user.firstName ?? user.first_name ?? '' }}</td>
+                    <td>{{ user.lastName ?? user.last_name ?? '' }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.phone ?? '' }}</td>
+                    <td><span class="badge-role {{ role_class }}">{{ user.role }}</span></td>
+                    <td><span class="badge-status">{{ user.status ?? user.verify ?? 'Vérifie' }}</span></td>
+                    <td><span class="badge-active">{{ active ? 'Actif' : 'Inactif' }}</span></td>
+                    <td>{{ user.createdAt is defined and user.createdAt ? user.createdAt|date('d-m-y H:i') : (user.created ?? '') }}</td>
+                    <td>{{ user.updatedAt is defined and user.updatedAt ? user.updatedAt|date('d-m-y H:i') : (user.updated ?? '') }}</td>
+                    <td>
+                          {% set uid = user.id ?? user.id_user ?? null %}
+                          <div class="actions-inline">
+                            {% if uid %}
+                              <a class="btn btn-ghost" aria-label="Edit" href="{{ path('app_backoffice_users_edit', {id: uid}) }}">Edit</a>
+                              <form method="post" action="{{ path('app_backoffice_users_delete', {id: uid}) }}" style="display:inline" onsubmit="return confirm('Supprimer ?');">
+                                  <input type="hidden" name="_token" value="{{ csrf_token('delete_user_' ~ uid) }}">
+                                  <button type="submit" class="btn btn-ghost" aria-label="Delete">Delete</button>
+                              </form>
+                            {% else %}
+                              <span class="text-muted">–</span>
+                            {% endif %}
+                          </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
